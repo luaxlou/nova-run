@@ -120,7 +120,7 @@ nova status                # 查询本地 supervisor 或最终退出状态
 
 这些本地命令不依赖 `nova init`、Nova Agent Endpoint 或访问令牌。应用 stdout/stderr 会追加到 start 输出的 `output.log`。应用自然退出后，supervisor 保存最终状态和退出码并退出，不自动重启。
 
-本地 `nova status all` 和远端 `nova status all --remote` 使用相同的列。`HOST` 是应用所在机器的主机名，`PORT` 来自运行中应用进程及其子进程实际监听的 TCP 端口。静态应用和无监听的应用显示 `-`。
+本地 `nova status all` 和远端 `nova status all --remote` 使用相同的列。本地 `HOST` 是本机主机名，远端 `HOST` 是 `nova.yaml` 顶层 `host` 配置的业务域名，未配置时显示 `-`，`PORT` 来自运行中应用进程及其子进程实际监听的 TCP 端口。静态应用和无监听的应用显示 `-`。
 
 ```text
 APP      STATE    PID    HOST        PORT       AGE  VERSION

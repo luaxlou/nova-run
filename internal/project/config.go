@@ -12,6 +12,7 @@ import (
 const ConfigFile = "nova.yaml"
 
 type Config struct {
+	Host      string         `json:"host,omitempty" yaml:"host,omitempty"`
 	Project   string         `json:"project,omitempty" yaml:"project,omitempty"`
 	App       string         `json:"app,omitempty" yaml:"app,omitempty"`
 	Start     string         `json:"start,omitempty" yaml:"start,omitempty"`
@@ -205,6 +206,7 @@ func Validate(cfg Config) error {
 }
 
 type Target struct {
+	Host      string
 	Project   string
 	Name      string
 	App       string
@@ -354,6 +356,7 @@ func orderedAppNames(cfg Config) []string {
 
 func resolveApp(cfg Config, name string, app App) (Target, error) {
 	target := Target{
+		Host:      strings.TrimSpace(cfg.Host),
 		Project:   strings.TrimSpace(cfg.Project),
 		Name:      name,
 		App:       firstNonEmpty(app.App, cfg.App, name),

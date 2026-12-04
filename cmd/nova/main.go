@@ -396,7 +396,9 @@ func runConfiguredRemoteLifecycle(ctx context.Context, cli remoteLifecycleClient
 			var status client.AppStatus
 			status, err = cli.AppStatus(ctx, target.App)
 			if err == nil {
-				statusRows = append(statusRows, remoteStatusRow(target.App, status))
+				row := remoteStatusRow(target.App, status)
+				row.Host = target.Host
+				statusRows = append(statusRows, row)
 			}
 		default:
 			return fmt.Errorf("unknown remote lifecycle action %q", action)
@@ -452,7 +454,7 @@ func remoteStatusRow(app string, status client.AppStatus) statusview.Row {
 		state = "unknown"
 	}
 	return statusview.Row{
-		App: app, State: state, PID: status.PID, Host: status.Host, Ports: status.Ports,
+		App: app, State: state, PID: status.PID, Ports: status.Ports,
 		StartedAt: parseStatusStarted(status.Started), Version: status.Version,
 	}
 }

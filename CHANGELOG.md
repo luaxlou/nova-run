@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-04
+
+### Added
+- `nova upgrade` 下载并校验正式 CLI 制品。
+- `nova token create` 输出可分享的 `nova token load` 命令，接收方可导入项目凭据。
+- 状态表显示运行版本和实际监听端口。远端 HOST 显示项目配置的业务域名。
+
 ## [0.2.18] - 2026-12-04
 
 ### Added

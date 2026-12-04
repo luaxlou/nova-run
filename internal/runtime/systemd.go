@@ -22,7 +22,6 @@ type Status struct {
 	Started  string `json:"started"`
 	ExitCode string `json:"exitCode"`
 	Version  string `json:"version,omitempty"`
-	Host     string `json:"host,omitempty"`
 	Ports    []int  `json:"ports,omitempty"`
 }
 

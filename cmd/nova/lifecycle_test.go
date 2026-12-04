@@ -212,10 +212,10 @@ func TestRemoteStatusUsesAgentClient(t *testing.T) {
 		Started: time.Now().Add(-8 * time.Minute).Format(time.RFC3339), Version: "abc123",
 	}}
 	var stdout bytes.Buffer
-	if err := runConfiguredRemoteLifecycle(context.Background(), cli, "status", []project.Target{{App: "api"}}, &stdout); err != nil {
+	if err := runConfiguredRemoteLifecycle(context.Background(), cli, "status", []project.Target{{App: "api", Host: "app.example.test"}}, &stdout); err != nil {
 		t.Fatal(err)
 	}
-	if len(cli.calls) != 1 || cli.calls[0] != "status:api" || !strings.Contains(stdout.String(), "VERSION") || !strings.Contains(stdout.String(), "abc123") {
+	if len(cli.calls) != 1 || cli.calls[0] != "status:api" || !strings.Contains(stdout.String(), "VERSION") || !strings.Contains(stdout.String(), "abc123") || !strings.Contains(stdout.String(), "app.example.test") {
 		t.Fatalf("calls=%v stdout=%q", cli.calls, stdout.String())
 	}
 }

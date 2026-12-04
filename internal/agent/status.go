@@ -20,7 +20,7 @@ func resolveAppStatus(appRoot, name string, processStatus func(string) (runtime.
 	if _, err := os.Stat(appDir); err != nil {
 		if os.IsNotExist(err) {
 			status, err := processStatus(name)
-			return addStatusHost(status), err
+			return addStatusPorts(status), err
 		}
 		return runtime.Status{}, err
 	}
@@ -35,7 +35,7 @@ func resolveAppStatus(appRoot, name string, processStatus func(string) (runtime.
 		if hasVersion {
 			status.Version = version
 		}
-		return addStatusHost(status), nil
+		return status, nil
 	}
 	status, err := processStatus(name)
 	if err != nil {
@@ -44,11 +44,10 @@ func resolveAppStatus(appRoot, name string, processStatus func(string) (runtime.
 	if hasVersion {
 		status.Version = version
 	}
-	return addStatusHost(status), nil
+	return addStatusPorts(status), nil
 }
 
-func addStatusHost(status runtime.Status) runtime.Status {
-	status.Host, _ = os.Hostname()
+func addStatusPorts(status runtime.Status) runtime.Status {
 	if status.State == "active" && status.SubState == "running" {
 		pid, _ := strconv.Atoi(status.PID)
 		status.Ports = portprobe.Listening(pid)

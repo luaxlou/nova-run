@@ -81,7 +81,7 @@ claude plugin install nova@nova
 nova init
 ```
 
-凭证默认保存在 `~/.nova/client.env`，不会写入仓库。它属于本机 Nova 安装而不是某个项目；配置一次后，不同项目直接复用同一个 Agent Endpoint 和访问令牌。`nova.yaml` 只描述项目自己的应用、构建、制品与生命周期，不保存连接凭据。
+凭证默认保存在 `~/.nova/client.env`，不会写入仓库。它属于本机 Nova 安装而不是某个项目；不同项目可复用同一个 Agent Endpoint。运维可发放仅限指定应用的项目令牌，按命令设置 `NOVA_TOKEN`，详见 [Agent 项目授权](docs/nova-run-spec.md#agent-项目授权)。`nova.yaml` 只描述项目自己的应用、构建、制品与生命周期，不保存连接凭据。
 
 初始化完成后可以只读确认绑定：
 

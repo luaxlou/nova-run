@@ -773,6 +773,7 @@ func runAgent(args []string) error {
 	listen := fs.String("listen", ":32102", "Nova listen address")
 	appRoot := fs.String("app-root", "/var/lib/nova/apps", "Artifact storage root")
 	tokenFile := fs.String("token-file", "/etc/nova/token", "Token file")
+	projectAuthFile := fs.String("project-auth-file", "", "Optional project authorization JSON file")
 
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("invalid arguments: %w", err)
@@ -781,18 +782,25 @@ func runAgent(args []string) error {
 		return fmt.Errorf("agent command only accepts flags")
 	}
 
-	if err := novaruntime.EnsureAppServiceTemplate(*appRoot); err != nil {
-		return err
-	}
-
 	token, err := readTokenFile(*tokenFile)
 	if err != nil {
 		return err
 	}
-	mux := agent.NewServer(*appRoot, token).Handler()
+	var projectAuth *agent.ProjectAuthorization
+	if *projectAuthFile != "" {
+		projectAuth, err = agent.LoadProjectAuthorization(*projectAuthFile, token)
+		if err != nil {
+			return fmt.Errorf("load Nova Agent project authorization: %w", err)
+		}
+	}
+	if err := novaruntime.EnsureAppServiceTemplate(*appRoot); err != nil {
+		return err
+	}
+	server := agent.NewServer(*appRoot, token)
+	server.ProjectAuth = projectAuth
 	srv := &http.Server{
 		Addr:    *listen,
-		Handler: mux,
+		Handler: server.Handler(),
 	}
 	log.Printf("nova agent listening on %s (apps=%s)\n", *listen, *appRoot)
 	return srv.ListenAndServe()

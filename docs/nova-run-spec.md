@@ -108,7 +108,40 @@ nova status [app|all] [-r|--remote]
 
 `-r|--remote` 可放在选择器前后。远端 start/stop/restart/status 保留现有 Agent API 行为，run 映射为 restart。远端 status 使用与本地相同的表格并增加 `VERSION` 列；Agent 未提供端口时 `PORT` 显示 `-`。没有远端参数时，这五个生命周期命令不得读取 Endpoint、Token 或触发交互式初始化。
 
-Agent Endpoint 和访问令牌是本机 Nova CLI 的全局目标配置，默认保存在 `~/.nova/client.env`。不同项目复用同一个目标；`nova.yaml` 不保存 Endpoint 或令牌，顶层 `project` 也不参与凭据选择。服务器使用 `/etc/nova/token` 验证远端请求。环境中的 `NOVA_ENDPOINT` 与 `NOVA_TOKEN` 可以显式覆盖文件值，但不会改变项目配置。
+Agent Endpoint 和访问令牌是本机 Nova CLI 的全局目标配置，默认保存在 `~/.nova/client.env`。不同项目复用同一个目标；`nova.yaml` 不保存 Endpoint 或令牌，顶层 `project` 也不参与凭据选择。服务器使用 `/etc/nova/token` 提供运维令牌，也可以加载下文的项目授权。环境中的 `NOVA_ENDPOINT` 与 `NOVA_TOKEN` 可以显式覆盖文件值，但不会改变项目配置。
+
+## Agent 项目授权
+
+运维可将以下 JSON 保存为 `/etc/nova/project-auth.json`（权限 `0600`），并给 `nova agent` 增加 `--project-auth-file /etc/nova/project-auth.json`。新发放的令牌通过 `NOVA_TOKEN` 传给现有 CLI。项目配置文件无需保存令牌。
+
+```json
+{
+  "projects": [
+    {
+      "name": "reno-fin",
+      "tokenSha256": "<替换为实际令牌的 64 位十六进制 SHA-256 摘要>",
+      "apps": ["reno-fin-api", "reno-fin-web"]
+    }
+  ]
+}
+```
+
+每个项目生成一枚独立的随机令牌，例如用 `openssl rand -hex 32`，对令牌文本计算 SHA-256 时去掉末尾换行。授权文件只保存摘要，`apps` 使用服务器上的实际应用名。每个应用只能登记到一个项目。项目令牌、项目名和运维令牌分别校验，`nova.yaml` 顶层 `project` 字段不参与服务器授权。新增项目、撤销或轮换时修改文件，再重启 Agent 使配置生效。错误配置会使 Agent 启动失败。
+
+项目令牌可列出已登记且存在的应用、查询状态和日志，以及启停和重启这些应用。访问授权范围外的应用统一返回 HTTP 404。默认只有运维令牌可以部署。对需要委派部署的项目，在该项目的 JSON 条目加上 `"deploy": true`，并由运维给每个应用配置独立的 systemd drop-in。例如 `/etc/systemd/system/nova@reno-fin-api.service.d/project-isolation.conf`：
+
+```ini
+[Service]
+User=nova-reno-fin-api
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+```
+
+运维执行 `systemctl daemon-reload` 后，Agent 每次接收项目部署时检查生效的 unit 属性。每个应用使用独立动态用户，用户名为 `nova-<应用名>`，不要预建同名用户或添加特权启动命令。应用需要写入持久状态时，由运维通过 `StateDirectory=` 提供该应用各自的存储。运维负责隔离各应用的配置、凭据和服务访问。撤销部署授权后，在已委派上传的制品被受信制品替换前，保留该 unit 的运行隔离。项目令牌仍不能删除应用。
 
 ## 制品与远端运行
 

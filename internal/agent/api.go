@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"log"
@@ -19,9 +20,11 @@ import (
 )
 
 type Server struct {
-	AppRoot        string
-	Token          *string
-	restartService func(string) error
+	AppRoot            string
+	Token              *string
+	ProjectAuth        *ProjectAuthorization
+	restartService     func(string) error
+	checkProjectDeploy func(context.Context, string) error
 }
 
 func NewServer(appRoot, token string) *Server {
@@ -45,7 +48,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", s.handleHealth)
 	if s.Token != nil {
-		protected := func(next http.HandlerFunc) http.HandlerFunc { return RequireToken(*s.Token)(next) }
+		protected := func(next http.HandlerFunc) http.HandlerFunc { return s.ProjectAuth.protect(*s.Token, next) }
 		mux.HandleFunc("/v1/apps", protected(s.handleListApps))
 		mux.HandleFunc("/v1/apps/", protected(s.handleApps))
 	}
@@ -68,8 +71,9 @@ func (s *Server) handleListApps(w http.ResponseWriter, r *http.Request) {
 		api.RenderJSONError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	grant := projectGrantFor(r)
 	for _, item := range items {
-		if item.IsDir() {
+		if item.IsDir() && (grant == nil || grant.allows(item.Name())) {
 			names = append(names, item.Name())
 		}
 	}
@@ -97,6 +101,9 @@ func (s *Server) handleApps(w http.ResponseWriter, r *http.Request) {
 	if len(parts) == 2 {
 		sub = parts[1]
 	}
+	if grant := projectGrantFor(r); grant != nil && !grant.authorize(w, r.Method, name, sub) {
+		return
+	}
 	s.handleScopedApp(w, r, name, name, sub)
 }
 
@@ -112,6 +119,17 @@ func (s *Server) handleScopedApp(w http.ResponseWriter, r *http.Request, runtime
 	if sub == "" {
 		switch r.Method {
 		case http.MethodPut:
+			if projectGrantFor(r) != nil {
+				check := s.checkProjectDeploy
+				if check == nil {
+					check = (&runtime.Controller{}).CheckProjectDeploy
+				}
+				if err := check(r.Context(), runtimeName); err != nil {
+					log.Printf("Nova project deployment denied for %q: %v", runtimeName, err)
+					api.RenderJSONError(w, http.StatusForbidden, "app requires an isolated systemd service for project deployment")
+					return
+				}
+			}
 			s.handleDeployAs(w, r, runtimeName, displayName)
 		case http.MethodDelete:
 			s.handleDeleteAs(w, r, runtimeName, displayName)

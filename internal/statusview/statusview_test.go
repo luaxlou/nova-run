@@ -15,7 +15,7 @@ func TestRenderAlignsStatusColumnsAndOmitsEmptyDetails(t *testing.T) {
 		{App: "jobs", State: "error(7)", StartedAt: now.Add(-5 * 24 * time.Hour)},
 	}
 	var output bytes.Buffer
-	if err := Render(&output, rows, false, now); err != nil {
+	if err := Render(&output, rows, now); err != nil {
 		t.Fatal(err)
 	}
 
@@ -23,7 +23,7 @@ func TestRenderAlignsStatusColumnsAndOmitsEmptyDetails(t *testing.T) {
 	if len(lines) != 4 {
 		t.Fatalf("output=%q", output.String())
 	}
-	for _, column := range []string{"STATE", "PID", "PORT", "AGE"} {
+	for _, column := range []string{"STATE", "PID", "HOST", "PORT", "AGE", "VERSION"} {
 		want := strings.Index(lines[0], column)
 		if want < 0 {
 			t.Fatalf("missing %s in %q", column, lines[0])
@@ -34,7 +34,7 @@ func TestRenderAlignsStatusColumnsAndOmitsEmptyDetails(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(lines[1], "3000,8080") || !strings.Contains(lines[2], "-      -") {
+	if !strings.Contains(lines[1], "3000,8080") || strings.Join(strings.Fields(lines[2]), " ") != "worker stopped - - - 3h -" {
 		t.Fatalf("output=%q", output.String())
 	}
 	for _, noise := range []string{"started=", "exited=", "exit=", "sub="} {
@@ -48,12 +48,12 @@ func TestRenderRemoteIncludesVersionColumn(t *testing.T) {
 	now := time.Date(2026, 8, 26, 12, 0, 0, 0, time.UTC)
 	var output bytes.Buffer
 	err := Render(&output, []Row{{
-		App: "api", State: "running", PID: "42", StartedAt: now.Add(-8 * time.Minute), Version: "abc123",
-	}}, true, now)
+		App: "api", State: "running", PID: "42", StartedAt: now.Add(-8 * time.Minute), Version: "abc123", Host: "agent-01", Ports: []int{18081},
+	}}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := output.String(); !strings.Contains(got, "APP") || !strings.Contains(got, "VERSION") || !strings.Contains(got, "abc123") {
+	if got := output.String(); !strings.Contains(got, "APP") || !strings.Contains(got, "VERSION") || !strings.Contains(got, "abc123") || !strings.Contains(got, "agent-01") || !strings.Contains(got, "18081") {
 		t.Fatalf("output=%q", got)
 	}
 }

@@ -1,4 +1,4 @@
-package localsupervisor
+package portprobe
 
 import (
 	"sort"
@@ -8,7 +8,8 @@ import (
 	"github.com/shirou/gopsutil/v3/process"
 )
 
-func discoverListeningPorts(pid int) []int {
+// Listening returns the live TCP listener ports owned by pid and its descendants.
+func Listening(pid int) []int {
 	if pid <= 0 {
 		return nil
 	}

@@ -3,9 +3,11 @@ package agent
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/luaxlou/glow-ops/internal/artifact"
 	"github.com/luaxlou/glow-ops/internal/deploy"
+	"github.com/luaxlou/glow-ops/internal/portprobe"
 	"github.com/luaxlou/glow-ops/internal/runtime"
 )
 
@@ -17,7 +19,8 @@ func resolveAppStatus(appRoot, name string, processStatus func(string) (runtime.
 	}
 	if _, err := os.Stat(appDir); err != nil {
 		if os.IsNotExist(err) {
-			return processStatus(name)
+			status, err := processStatus(name)
+			return addStatusHost(status), err
 		}
 		return runtime.Status{}, err
 	}
@@ -32,7 +35,7 @@ func resolveAppStatus(appRoot, name string, processStatus func(string) (runtime.
 		if hasVersion {
 			status.Version = version
 		}
-		return status, nil
+		return addStatusHost(status), nil
 	}
 	status, err := processStatus(name)
 	if err != nil {
@@ -41,5 +44,14 @@ func resolveAppStatus(appRoot, name string, processStatus func(string) (runtime.
 	if hasVersion {
 		status.Version = version
 	}
-	return status, nil
+	return addStatusHost(status), nil
+}
+
+func addStatusHost(status runtime.Status) runtime.Status {
+	status.Host, _ = os.Hostname()
+	if status.State == "active" && status.SubState == "running" {
+		pid, _ := strconv.Atoi(status.PID)
+		status.Ports = portprobe.Listening(pid)
+	}
+	return status
 }

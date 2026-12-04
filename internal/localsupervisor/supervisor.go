@@ -115,7 +115,7 @@ func stateForStartup(startup Startup, phase string, supervisorPID, appPID int) S
 		Schema: StateSchema, ProjectPath: startup.Target.ProjectPath, App: startup.Target.Name,
 		Phase: phase, SupervisorPID: supervisorPID, AppPID: appPID,
 		CommandFingerprint: hex.EncodeToString(fingerprint[:]), StartedAt: startup.StartedAt.Format(time.RFC3339Nano),
-		Nonce: startup.Nonce,
+		Nonce: startup.Nonce, Version: startup.Version,
 	}
 }
 
@@ -252,7 +252,7 @@ func finalState(state State, phase string, exitCode int) State {
 }
 
 func statusFromState(state State) Status {
-	status := Status{App: state.App, State: state.Phase, PID: state.AppPID, ExitCode: state.ExitCode}
+	status := Status{App: state.App, State: state.Phase, PID: state.AppPID, ExitCode: state.ExitCode, Version: state.Version}
 	status.StartedAt, _ = time.Parse(time.RFC3339Nano, state.StartedAt)
 	status.ExitedAt, _ = time.Parse(time.RFC3339Nano, state.ExitedAt)
 	return status

@@ -43,6 +43,7 @@ type State struct {
 	SupervisorPID      int    `json:"supervisorPid,omitempty"`
 	AppPID             int    `json:"appPid,omitempty"`
 	CommandFingerprint string `json:"commandFingerprint,omitempty"`
+	Version            string `json:"version,omitempty"`
 	StartedAt          string `json:"startedAt,omitempty"`
 	ExitedAt           string `json:"exitedAt,omitempty"`
 	ExitCode           *int   `json:"exitCode,omitempty"`
@@ -54,6 +55,7 @@ type Startup struct {
 	Target    Target        `json:"target"`
 	Paths     Paths         `json:"paths"`
 	Nonce     string        `json:"nonce"`
+	Version   string        `json:"version,omitempty"`
 	StartedAt time.Time     `json:"startedAt"`
 	StopGrace time.Duration `json:"stopGrace"`
 }
@@ -63,6 +65,7 @@ type Status struct {
 	State     string
 	PID       int
 	Ports     []int
+	Version   string
 	StartedAt time.Time
 	ExitedAt  time.Time
 	ExitCode  *int

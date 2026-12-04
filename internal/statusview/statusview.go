@@ -17,26 +17,18 @@ type Row struct {
 	Ports     []int
 	StartedAt time.Time
 	Version   string
+	Host      string
 }
 
-func Render(output io.Writer, rows []Row, includeVersion bool, now time.Time) error {
+func Render(output io.Writer, rows []Row, now time.Time) error {
 	w := tabwriter.NewWriter(output, 0, 4, 2, ' ', 0)
-	header := "APP\tSTATE\tPID\tPORT\tAGE"
-	if includeVersion {
-		header += "\tVERSION"
-	}
-	if _, err := fmt.Fprintln(w, header); err != nil {
+	if _, err := fmt.Fprintln(w, "APP\tSTATE\tPID\tHOST\tPORT\tAGE\tVERSION"); err != nil {
 		return err
 	}
 	for _, row := range rows {
-		pid := valueOrDash(row.PID)
-		ports := formatPorts(row.Ports)
-		version := valueOrDash(row.Version)
-		if includeVersion {
-			_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", row.App, row.State, pid, ports, FormatAge(row.StartedAt, now), version)
-		} else {
-			_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", row.App, row.State, pid, ports, FormatAge(row.StartedAt, now))
-		}
+		_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", row.App, row.State,
+			valueOrDash(row.PID), valueOrDash(row.Host), formatPorts(row.Ports),
+			FormatAge(row.StartedAt, now), valueOrDash(row.Version))
 	}
 	return w.Flush()
 }

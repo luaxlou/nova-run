@@ -16,6 +16,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/luaxlou/glow-ops/internal/portprobe"
+	"github.com/luaxlou/glow-ops/internal/project"
 )
 
 const (
@@ -50,7 +53,7 @@ func NewManager() (*Manager, error) {
 		StartTimeout: defaultStartTimeout, ControlTimeout: defaultControlTimeout, StopGrace: defaultStopGrace,
 	}
 	m.launchSupervisor = m.launch
-	m.discoverPorts = discoverListeningPorts
+	m.discoverPorts = portprobe.Listening
 	return m, nil
 }
 
@@ -97,9 +100,13 @@ func (m *Manager) Start(ctx context.Context, target Target) (Result, error) {
 		_ = lock.Close()
 		return Result{}, err
 	}
+	version, dirty, _ := project.CheckoutVersion(ctx, target.Dir)
+	if version != "" && dirty {
+		version += "-dirty"
+	}
 	startup := Startup{
 		Schema: StateSchema, Target: target, Paths: paths, Nonce: nonce,
-		StartedAt: time.Now(), StopGrace: m.StopGrace,
+		StartedAt: time.Now(), StopGrace: m.StopGrace, Version: version,
 	}
 	startCtx, cancel := context.WithTimeout(ctx, m.StartTimeout)
 	state, launchErr := m.launchSupervisor(startCtx, startup, lock)
@@ -218,7 +225,7 @@ func (m *Manager) Status(ctx context.Context, target Target) (Status, error) {
 	if live.PID > 0 {
 		discoverPorts := m.discoverPorts
 		if discoverPorts == nil {
-			discoverPorts = discoverListeningPorts
+			discoverPorts = portprobe.Listening
 		}
 		live.Ports = discoverPorts(live.PID)
 	}

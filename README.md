@@ -120,16 +120,15 @@ nova status                # 查询本地 supervisor 或最终退出状态
 
 这些本地命令不依赖 `nova init`、Nova Agent Endpoint 或访问令牌。应用 stdout/stderr 会追加到 start 输出的 `output.log`。应用自然退出后，supervisor 保存最终状态和退出码并退出，不自动重启。
 
-`nova status all` 会把状态压缩成对齐表格。`PORT` 来自运行中应用进程及其子进程实际监听的 TCP 端口；`AGE` 从本次启动时间开始计算，即使应用已经停止也会继续增长：
+本地 `nova status all` 和远端 `nova status all --remote` 使用相同的列。`HOST` 是应用所在机器的主机名，`PORT` 来自运行中应用进程及其子进程实际监听的 TCP 端口。静态应用和无监听的应用显示 `-`。
 
 ```text
-APP      STATE     PID    PORT       AGE
-api      running   12345  3000,8080  2m
-worker   stopped   -      -          3h
-jobs     error(7)  -      -          5d
+APP      STATE    PID    HOST        PORT       AGE  VERSION
+api      running  12345  app-server  3000,8080  2m   787e1f1f5c92
+worker   stopped  -      app-server  -          3h   -
 ```
 
-远端 `nova status all --remote` 使用相同布局，额外显示 `VERSION`。当前 Agent 不返回端口，所以远端 `PORT` 为 `-`。
+本地 `VERSION` 记录进程启动时的 Git 短 SHA，有未提交改动时附加 `-dirty`。远端显示已提交的部署版本。未记录版本的进程显示 `-`。`AGE` 从本次启动时间开始计算，包括应用停止后的时间。
 
 多应用项目可以分别配置：
 

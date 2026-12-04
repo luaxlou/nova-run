@@ -36,6 +36,8 @@ type AppStatus struct {
 	Started  string `json:"started"`
 	ExitCode string `json:"exitCode"`
 	Version  string `json:"version"`
+	Host     string `json:"host"`
+	Ports    []int  `json:"ports"`
 }
 
 func NewClient() *Client {

@@ -351,7 +351,7 @@ func runConfiguredLocalLifecycle(ctx context.Context, dir, action string, parsed
 			}
 			rows = append(rows, localStatusRow(status))
 		}
-		return statusview.Render(stdout, rows, false, time.Now())
+		return statusview.Render(stdout, rows, time.Now())
 	}
 	fmt.Fprintf(stdout, "project config: %s\n", canonical)
 	var results []localsupervisor.Result
@@ -409,7 +409,7 @@ func runConfiguredRemoteLifecycle(ctx context.Context, cli remoteLifecycleClient
 		}
 	}
 	if action == "status" {
-		return statusview.Render(stdout, statusRows, true, time.Now())
+		return statusview.Render(stdout, statusRows, time.Now())
 	}
 	return nil
 }
@@ -423,7 +423,8 @@ func localStatusRow(status localsupervisor.Status) statusview.Row {
 	if status.PID > 0 {
 		pid = strconv.Itoa(status.PID)
 	}
-	return statusview.Row{App: status.App, State: state, PID: pid, Ports: status.Ports, StartedAt: status.StartedAt}
+	host, _ := os.Hostname()
+	return statusview.Row{App: status.App, State: state, PID: pid, Host: host, Ports: status.Ports, StartedAt: status.StartedAt, Version: status.Version}
 }
 
 func remoteStatusRow(app string, status client.AppStatus) statusview.Row {
@@ -451,7 +452,7 @@ func remoteStatusRow(app string, status client.AppStatus) statusview.Row {
 		state = "unknown"
 	}
 	return statusview.Row{
-		App: app, State: state, PID: status.PID,
+		App: app, State: state, PID: status.PID, Host: status.Host, Ports: status.Ports,
 		StartedAt: parseStatusStarted(status.Started), Version: status.Version,
 	}
 }
@@ -512,26 +513,14 @@ func deployTarget(ctx context.Context, cli *client.Client, target project.Target
 }
 
 func gitDeploymentVersion(dir string) (string, error) {
-	status := exec.Command("git", "status", "--porcelain")
-	status.Dir = dir
-	out, err := status.Output()
+	version, dirty, err := project.CheckoutVersion(context.Background(), dir)
 	if err != nil {
-		return "", fmt.Errorf("git status failed: %w", err)
+		return "", err
 	}
-	if strings.TrimSpace(string(out)) != "" {
+	if dirty {
 		return "", fmt.Errorf("git worktree is not clean; commit or remove local changes before deploy")
 	}
-	rev := exec.Command("git", "rev-parse", "--short=12", "HEAD")
-	rev.Dir = dir
-	version, err := rev.Output()
-	if err != nil {
-		return "", fmt.Errorf("git version failed: %w", err)
-	}
-	versionText := strings.TrimSpace(string(version))
-	if versionText == "" {
-		return "", fmt.Errorf("git version is empty")
-	}
-	return versionText, nil
+	return version, nil
 }
 
 func prepareDeployArtifact(artifactPath string, target project.Target) (string, func(), error) {

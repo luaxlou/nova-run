@@ -106,7 +106,7 @@ nova run [app|all] [-r|--remote]
 nova status [app|all] [-r|--remote]
 ```
 
-`-r|--remote` 可放在选择器前后。远端 start/stop/restart/status 保留现有 Agent API 行为，run 映射为 restart。远端 status 使用与本地相同的表格并增加 `VERSION` 列；Agent 未提供端口时 `PORT` 显示 `-`。没有远端参数时，这五个生命周期命令不得读取 Endpoint、Token 或触发交互式初始化。
+`-r|--remote` 可放在选择器前后。远端 start/stop/restart/status 保留现有 Agent API 行为，run 映射为 restart。本地和远端 status 都展示 `HOST`、`PORT` 和 `VERSION`。`HOST` 是应用所在机器的主机名，`PORT` 是应用进程及其子进程实际监听的 TCP 端口。本地版本取启动时的 Git 短 SHA，远端版本取已提交的部署版本。缺失值显示 `-`。没有远端参数时，这五个生命周期命令不得读取 Endpoint、Token 或触发交互式初始化。
 
 Agent Endpoint 和访问令牌是本机 Nova CLI 的全局目标配置，默认保存在 `~/.nova/client.env`。不同项目复用同一个目标；`nova.yaml` 不保存 Endpoint 或令牌，顶层 `project` 也不参与凭据选择。服务器使用 `/etc/nova/token` 提供运维令牌，也可以加载下文的项目授权。环境中的 `NOVA_ENDPOINT` 与 `NOVA_TOKEN` 可以显式覆盖文件值，但不会改变项目配置。
 

@@ -42,6 +42,9 @@ Usage:
   nova -h | --help                # 输出帮助
   nova agent --listen :32102 --app-root /var/lib/nova/apps --token-file /etc/nova/token
   nova run [app|all] [-r|--remote]   # 默认在本地执行 stop + start；远程操作 Nova Agent
+  nova token list <project>
+  nova token create <project> <name> --out <file> [--apps api,web] [--deploy]
+  nova token revoke <project> <name>
   nova deploy [app|all]   # 读取当前目录 nova.yaml，执行构建并发布；省略 app 时默认全部
   nova start [app|all] [-r|--remote]
   nova stop [app|all] [-r|--remote]
@@ -171,6 +174,11 @@ func main() {
 				}
 			}
 		}
+	case "token":
+		if err := runProjectTokens(ctx, cli, rest, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "token command failed: %v\n", err)
+			os.Exit(1)
+		}
 	case "rollback":
 		fmt.Println("rollback is a local operation; not implemented in this milestone")
 	case "target":
@@ -243,7 +251,7 @@ func isLifecycleCommand(action string) bool {
 
 func isTopLevelCommand(command string) bool {
 	switch command {
-	case "init", "agent", "deploy", "logs", "rollback", "target":
+	case "init", "agent", "deploy", "logs", "rollback", "target", "token":
 		return true
 	default:
 		return false

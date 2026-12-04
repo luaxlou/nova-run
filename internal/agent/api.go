@@ -51,6 +51,9 @@ func (s *Server) Handler() http.Handler {
 		protected := func(next http.HandlerFunc) http.HandlerFunc { return s.ProjectAuth.protect(*s.Token, next) }
 		mux.HandleFunc("/v1/apps", protected(s.handleListApps))
 		mux.HandleFunc("/v1/apps/", protected(s.handleApps))
+		if s.ProjectAuth != nil && s.ProjectAuth.path != "" {
+			mux.HandleFunc("/v1/project-tokens/", RequireToken(*s.Token)(s.ProjectAuth.handleTokens))
+		}
 	}
 
 	return mux

@@ -71,6 +71,10 @@ func (c *Client) appPath(name string) (string, error) {
 }
 
 func (c *Client) doRequest(ctx context.Context, method, path string, body io.Reader, contentType string) ([]byte, error) {
+	return c.doRequestWith(ctx, http.DefaultClient, method, path, body, contentType)
+}
+
+func (c *Client) doRequestWith(ctx context.Context, transport *http.Client, method, path string, body io.Reader, contentType string) ([]byte, error) {
 	endpoint := strings.TrimRight(c.Endpoint, "/") + "/" + strings.TrimLeft(path, "/")
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
@@ -83,7 +87,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body io.Rea
 		req.Header.Set("Authorization", c.authHeader())
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := transport.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
 	}

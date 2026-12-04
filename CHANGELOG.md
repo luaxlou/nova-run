@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-04
+
+### Added
+- Nova Agent 支持按项目签发、列出和撤销具名部署令牌，操作使用现有运维令牌。
+- 令牌只在签发时交付明文，既有项目令牌显示为 `legacy`。撤销对后续请求立即生效。
+
+
 ## [0.2.17] - 2026-11-24
 
 ### Changed

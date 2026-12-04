@@ -34,6 +34,7 @@ func TestUpgradeReplacesCLIOnlyAfterVerifyingAsset(t *testing.T) {
 		{"invalid digest", "0.2.18", strings.Repeat("x", len(replacement)), false, original, 1},
 		{"already installed", "0.2.19", replacement, true, original, 0},
 		{"already newer", "0.2.100", replacement, true, original, 0},
+		{"newer preview", "0.2.20-dev", replacement, true, original, 0},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			target := filepath.Join(t.TempDir(), "nova")

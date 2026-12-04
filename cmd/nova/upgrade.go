@@ -88,8 +88,13 @@ func upgradeCLI(ctx context.Context, transport *http.Client, location, requested
 		!releaseTag.MatchString(release.Tag) || (requested != "" && requested != release.Tag) {
 		return fmt.Errorf("invalid stable release metadata")
 	}
-	if release.Tag == "v"+current || (requested == "" && releaseTag.MatchString("v"+current) && compareStable("v"+current, release.Tag) > 0) {
+	if release.Tag == "v"+current {
 		_, err := fmt.Fprintf(out, "Nova %s is already installed.\n", current)
+		return err
+	}
+	currentBase := "v" + strings.SplitN(current, "-", 2)[0]
+	if requested == "" && releaseTag.MatchString(currentBase) && compareStable(currentBase, release.Tag) > 0 {
+		_, err := fmt.Fprintf(out, "No newer stable Nova release is available (installed %s, latest %s).\n", current, release.Tag)
 		return err
 	}
 	for _, asset := range release.Assets {

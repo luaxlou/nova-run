@@ -42,6 +42,8 @@ Usage:
   nova -h | --help                # 输出帮助
   nova agent --listen :32102 --app-root /var/lib/nova/apps --token-file /etc/nova/token
   nova run [app|all] [-r|--remote]   # 默认在本地执行 stop + start；远程操作 Nova Agent
+  nova upgrade [--version vX.Y.Z]
+  nova token load <file> [--url <agent-url>]
   nova token list <project>
   nova token create <project> <name> --out <file> [--apps api,web] [--deploy]
   nova token revoke <project> <name>
@@ -107,7 +109,7 @@ func main() {
 		os.Exit(1)
 	}
 	if len(args) >= 2 {
-		if err := autoBootstrapRuntimeConfig(args[1]); err != nil {
+		if err := prepareCommandConfig(args[1:]); err != nil {
 			fmt.Printf("bootstrap failed: %v\n", err)
 			os.Exit(1)
 		}
@@ -173,6 +175,11 @@ func main() {
 					fmt.Println(line)
 				}
 			}
+		}
+	case "upgrade":
+		if err := runUpgrade(ctx, rest, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "upgrade failed: %v\n", err)
+			os.Exit(1)
 		}
 	case "token":
 		if err := runProjectTokens(ctx, cli, rest, os.Stdout); err != nil {
@@ -251,7 +258,7 @@ func isLifecycleCommand(action string) bool {
 
 func isTopLevelCommand(command string) bool {
 	switch command {
-	case "init", "agent", "deploy", "logs", "rollback", "target", "token":
+	case "init", "agent", "deploy", "logs", "rollback", "target", "token", "upgrade":
 		return true
 	default:
 		return false
@@ -824,6 +831,13 @@ func readTokenFile(path string) (string, error) {
 		return "", fmt.Errorf("Nova Agent token file is empty: %s", path)
 	}
 	return token, nil
+}
+
+func prepareCommandConfig(args []string) error {
+	if args[0] == "upgrade" || (len(args) > 1 && args[0] == "token" && args[1] == "load") {
+		return nil
+	}
+	return autoBootstrapRuntimeConfig(args[0])
 }
 
 func autoBootstrapRuntimeConfig(cmd string) error {

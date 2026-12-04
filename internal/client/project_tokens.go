@@ -61,14 +61,8 @@ func (c *Client) projectTokenRequest(ctx context.Context, method, project, name 
 	if deploy.ValidateAppName(project) != nil {
 		return fmt.Errorf("invalid project name")
 	}
-	endpoint, err := url.Parse(c.Endpoint)
-	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil {
-		return fmt.Errorf("invalid Nova Agent endpoint")
-	}
-	hostname := endpoint.Hostname()
-	if endpoint.Scheme != "https" && !(endpoint.Scheme == "http" &&
-		(hostname == "localhost" || net.ParseIP(hostname).IsLoopback())) {
-		return fmt.Errorf("token management requires HTTPS or a loopback endpoint")
+	if err := ValidateTokenEndpoint(c.Endpoint); err != nil {
+		return err
 	}
 	transport := &http.Client{
 		Timeout:       15 * time.Second,
@@ -93,6 +87,19 @@ func (c *Client) projectTokenRequest(ctx context.Context, method, project, name 
 		if err := json.Unmarshal(response.Data, result); err != nil {
 			return fmt.Errorf("invalid token data from Nova Agent")
 		}
+	}
+	return nil
+}
+
+func ValidateTokenEndpoint(address string) error {
+	endpoint, err := url.Parse(address)
+	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil {
+		return fmt.Errorf("invalid Nova Agent endpoint")
+	}
+	hostname := endpoint.Hostname()
+	if endpoint.Scheme != "https" && !(endpoint.Scheme == "http" &&
+		(hostname == "localhost" || net.ParseIP(hostname).IsLoopback())) {
+		return fmt.Errorf("token management requires HTTPS or a loopback endpoint")
 	}
 	return nil
 }

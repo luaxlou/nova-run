@@ -14,10 +14,12 @@ import (
 
 func runProjectTokens(ctx context.Context, cli *client.Client, args []string, out io.Writer) error {
 	if len(args) < 2 {
-		return fmt.Errorf("usage: nova token list|create|revoke <project> [name]")
+		return fmt.Errorf("usage: nova token load <file> | list|create|revoke <project> [name]")
 	}
 	project := args[1]
 	switch args[0] {
+	case "load":
+		return runTokenLoad(args[1:], out)
 	case "list":
 		if len(args) != 2 {
 			return fmt.Errorf("usage: nova token list <project>")

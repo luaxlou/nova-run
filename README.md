@@ -38,6 +38,15 @@ curl -fsSL https://raw.githubusercontent.com/luaxlou/nova-run/main/scripts/insta
 curl -fsSL https://raw.githubusercontent.com/luaxlou/nova-run/main/scripts/install-cli.sh | bash -s -- -f
 ```
 
+安装了支持自更新的 Nova 后，可以直接运行：
+
+```sh
+nova upgrade
+nova version
+```
+
+`nova upgrade` 从 GitHub 正式发布下载与当前系统和架构匹配的二进制。在校验大小和 SHA-256 后替换当前正在使用的 CLI。它不会升级生产 Agent。需要安装指定版本时，可使用 `nova upgrade --version vX.Y.Z`。
+
 需要固定版本时，传入 `NOVA_VERSION`：
 
 ```bash

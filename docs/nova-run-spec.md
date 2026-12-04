@@ -143,6 +143,17 @@ CapabilityBoundingSet=
 
 运维执行 `systemctl daemon-reload` 后，Agent 每次接收项目部署时检查生效的 unit 属性。每个应用使用独立动态用户，用户名为 `nova-<应用名>`，不要预建同名用户或添加特权启动命令。应用需要写入持久状态时，由运维通过 `StateDirectory=` 提供该应用各自的存储。运维负责隔离各应用的配置、凭据和服务访问。撤销部署授权后，在已委派上传的制品被受信制品替换前，保留该 unit 的运行隔离。项目令牌仍不能删除应用。
 
+### 导入已签发的令牌
+
+接收方先从受控渠道取得令牌文件，再将它导入本机当前 Nova 目标：
+
+```sh
+nova token load /private/path/reno-fin-release.token --url https://nova.example.com
+nova status --remote
+```
+
+已有目标地址时可省略 `--url`。导入不发起网络请求，凭据只写入现有的 `0600` 客户端配置。Agent 地址使用 HTTPS 或 SSH 转发后的回环地址。环境中的 `NOVA_TOKEN` 仍优先于导入配置。
+
 ### 远程管理具名部署令牌
 
 使用运维令牌作为 `NOVA_TOKEN`。Agent 需启用 `--project-auth-file`，CLI 通过 HTTPS 或已建立 SSH 转发的本机回环地址访问 Agent。

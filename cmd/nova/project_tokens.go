@@ -14,7 +14,7 @@ import (
 
 func runProjectTokens(ctx context.Context, cli *client.Client, args []string, out io.Writer) error {
 	if len(args) < 2 {
-		return fmt.Errorf("usage: nova token load <file> | list|create|revoke <project> [name]")
+		return fmt.Errorf("usage: nova token load <base64-or-file> | list|create|revoke <project> [name]")
 	}
 	project := args[1]
 	switch args[0] {
@@ -40,24 +40,47 @@ func runProjectTokens(ctx context.Context, cli *client.Client, args []string, ou
 		return err
 	case "create":
 		if len(args) < 3 {
-			return fmt.Errorf("usage: nova token create <project> <name> --out <new-file> [--apps api,web] [--deploy]")
+			return fmt.Errorf("usage: nova token create <project> <name> [--out <new-file> | --url <recipient-agent-url>] [--apps api,web] [--deploy]")
 		}
 		flags := flag.NewFlagSet("token create", flag.ContinueOnError)
 		flags.SetOutput(io.Discard)
-		output := flags.String("out", "", "new private file for the token")
+		output := flags.String("out", "", "write only the token to a new private file")
+		recipientURL := flags.String("url", "", "agent origin the recipient should use")
 		scope := flags.String("apps", "", "comma-separated app names for a new project")
 		deploy := flags.Bool("deploy", false, "allow scoped deploy for a new project")
 		if err := flags.Parse(args[3:]); err != nil {
 			return err
 		}
-		if flags.NArg() != 0 || *output == "" {
-			return fmt.Errorf("token creation requires --out <new-file>")
+		if flags.NArg() != 0 || (*output != "" && *recipientURL != "") {
+			return fmt.Errorf("use either --out <new-file> or --url <recipient-agent-url>")
 		}
 		var apps []string
 		if *scope != "" {
 			apps = strings.Split(*scope, ",")
 		}
-		return issueProjectTokenToFile(ctx, cli, out, project, args[2], *output, apps, *deploy)
+		if *output != "" {
+			return issueProjectTokenToFile(ctx, cli, out, project, args[2], *output, apps, *deploy)
+		}
+		endpoint := *recipientURL
+		if endpoint == "" {
+			endpoint = cli.Endpoint
+		}
+		origin, err := tokenAgentOrigin(endpoint)
+		if err != nil {
+			return err
+		}
+		token, err := cli.IssueProjectToken(ctx, project, args[2], apps, *deploy)
+		if err != nil {
+			return err
+		}
+		bundle, err := encodeTokenBundle(tokenBundle{
+			Version: 1, Endpoint: origin, Project: project, Name: args[2], Token: token,
+		})
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(out, "nova token load %s\n", bundle)
+		return err
 	default:
 		return fmt.Errorf("unknown token operation")
 	}

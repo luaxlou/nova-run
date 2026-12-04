@@ -145,14 +145,14 @@ CapabilityBoundingSet=
 
 ### 导入已签发的令牌
 
-接收方先从受控渠道取得令牌文件，再将它导入本机当前 Nova 目标：
+接收方运行签发者通过私有渠道交付的命令，Nova 会从 Base64 导入包读取 Agent 地址、项目名、令牌名和令牌，并保存为本机当前目标：
 
 ```sh
-nova token load /private/path/reno-fin-release.token --url https://nova.example.com
+nova token load <base64>
 nova status --remote
 ```
 
-已有目标地址时可省略 `--url`。导入不发起网络请求，凭据只写入现有的 `0600` 客户端配置。Agent 地址使用 HTTPS 或 SSH 转发后的回环地址。环境中的 `NOVA_TOKEN` 仍优先于导入配置。
+Base64 导入包等同于令牌明文，应通过私有渠道分发并避免进入共享终端日志或 shell 历史。导入不发起网络请求，凭据只写入现有的 `0600` 客户端配置。也可以用 `nova token load <file> --url https://nova.example.com` 导入单独保存的原始令牌文件，已有目标地址时可省略 `--url`。环境中的 `NOVA_TOKEN` 和 `NOVA_ENDPOINT` 仍优先于导入配置。
 
 ### 远程管理具名部署令牌
 
@@ -160,11 +160,11 @@ nova status --remote
 
 ```sh
 nova token list reno-fin
-nova token create reno-fin release-runner --out /private/path/reno-fin-release.token
+nova token create reno-fin release-runner
 nova token revoke reno-fin release-runner
 ```
 
-新项目在首次签发时用 `--apps reno-fin-api,reno-fin-web` 指定应用范围。需要委派部署的新项目同时传入 `--deploy`，并按上节配置 systemd 隔离。已有项目的令牌沿用该项目的应用范围和部署权限。名称在项目内唯一。签发命令将令牌写到新建的 `0600` 文件，列表只显示名称和权限范围。已分发的旧令牌可用 `nova token revoke reno-fin legacy` 撤销。写操作更新同一授权文件，撤销对后续请求即时生效。运行期间通过管理接口修改令牌，手工维护文件前先停止 Agent，以免覆盖并行修改。
+新项目在首次签发时用 `--apps reno-fin-api,reno-fin-web` 指定应用范围。需要委派部署的新项目同时传入 `--deploy`，并按上节配置 systemd 隔离。已有项目的令牌沿用该项目的应用范围和部署权限。名称在项目内唯一。签发默认输出一条完整的 `nova token load <base64>` 命令。默认打包当前 Agent 地址；管理员通过 SSH 回环地址签发时，可用 `--url` 指定接收方可达的 HTTPS 地址，或使用双方约定的 SSH 转发地址。脚本可加 `--out <new-file>` 将原始令牌写入新建的 `0600` 文件。列表只显示名称和权限范围。已分发的旧令牌可用 `nova token revoke reno-fin legacy` 撤销。写操作更新同一授权文件，撤销对后续请求即时生效。运行期间通过管理接口修改令牌，手工维护文件前先停止 Agent，以免覆盖并行修改。
 
 ## 制品与远端运行
 

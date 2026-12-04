@@ -43,9 +43,9 @@ Usage:
   nova agent --listen :32102 --app-root /var/lib/nova/apps --token-file /etc/nova/token
   nova run [app|all] [-r|--remote]   # 默认在本地执行 stop + start；远程操作 Nova Agent
   nova upgrade [--version vX.Y.Z]
-  nova token load <file> [--url <agent-url>]
+  nova token load <base64-or-file> [--url <agent-url>]
   nova token list <project>
-  nova token create <project> <name> --out <file> [--apps api,web] [--deploy]
+  nova token create <project> <name> [--out <file> | --url <recipient-agent-url>] [--apps api,web] [--deploy]
   nova token revoke <project> <name>
   nova deploy [app|all]   # 读取当前目录 nova.yaml，执行构建并发布；省略 app 时默认全部
   nova start [app|all] [-r|--remote]
